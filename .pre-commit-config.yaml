@@ -1,0 +1,24 @@
+fail_fast: false
+
+default_install_hook_types:
+  - pre-commit
+  - pre-push
+
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix, --show-fixes, --output-format=concise]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: env -u VIRTUAL_ENV uv run --group dev mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+        args: [src]
+        stages: [pre-commit]
