@@ -1,30 +1,43 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Any
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    NonNegativeInt,
+    PositiveFloat,
+    PositiveInt,
+    SecretStr,
+    field_validator,
+)
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
+
+from .errors import BaseDBError
 
 
 class DatabaseConfig(BaseModel):
-    """Типизированный конфиг подключения к БД.
-
-    Приложение объявляет секцию своих настроек этим типом и передаёт её
-    в create_engine напрямую: create_engine(settings.db).
-    Чтение env — обязанность приложения (pydantic-settings); библиотека
-    env не читает и про pydantic-settings не знает.
-
-    dsn передаётся драйверу как есть, без валидации и нормализации:
-    ответственность за схему DSN лежит на стороне приложения.
-    """
+    """Универсальный конфиг подключения к БД."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    dsn: str
+    dsn: SecretStr
 
-    pool_size: int = Field(default=10, ge=1, le=100)
-
-    max_overflow: int = Field(default=20, ge=0, le=100)
-
-    pool_timeout: float = Field(default=30.0, gt=0)
-
+    pool_size: PositiveInt | None = None
+    max_overflow: NonNegativeInt | None = None
+    pool_timeout: PositiveFloat | None = None
+    pool_recycle: int | None = None
     pool_pre_ping: bool = True
-
     echo: bool = False
+    connect_args: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("dsn")
+    @classmethod
+    def _validate_dsn(cls, value: SecretStr) -> SecretStr:
+        try:
+            make_url(value.get_secret_value())
+        except ArgumentError as exc:
+            raise BaseDBError("dsn not correct for SQLAlchemy URL") from exc
+        return value

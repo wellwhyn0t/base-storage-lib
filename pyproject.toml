@@ -14,6 +14,15 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.0.35",
     "pydantic>=2.0",
 ]
+[project.optional-dependencies]
+postgres = ["asyncpg>=0.30"]
+sqlite = ["aiosqlite>=0.20"]
+mysql = ["asyncmy>=0.2.9"]
+all = [
+    "asyncpg>=0.30",
+    "aiosqlite>=0.20",
+    "asyncmy>=0.2.9",
+]
 
 [dependency-groups]
 dev = [

@@ -4,53 +4,50 @@ import uuid
 from datetime import datetime
 from typing import Final
 
-from sqlalchemy import DateTime, MetaData, Uuid, func, text
+from sqlalchemy import DateTime, MetaData, Uuid, func
+from sqlalchemy.ext.asyncio import AsyncAttrs
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 NAMING_CONVENTION: Final[dict[str, str]] = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
     "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    # ck требует явного имени у каждого CheckConstraint,
+    # иначе SQLAlchemy упадёт ещё при объявлении модели.
     "ck": "ck_%(table_name)s_%(constraint_name)s",
     "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
     "pk": "pk_%(table_name)s",
 }
 
 
-def make_domain_base() -> type[DeclarativeBase]:
-    """Фабрика корневого Base домена.
+class Base(AsyncAttrs, DeclarativeBase):
+    """Готовый корневой Base: naming convention уже применена.
 
-    Каждый вызов создаёт НОВЫЙ прямой наследник DeclarativeBase, а значит —
-    новые MetaData и registry: таблицы доменов изолированы, но naming
-    convention общая. Правило эксплуатации: ровно один вызов на домен,
-    на уровне модуля доменного base.py; результат — синглтон домена.
+    Модели просто наследуются — создавать MetaData и передавать
+    NAMING_CONVENTION на стороне приложения не нужно:
+    Все модели, наследующие Base, делят один MetaData и registry.
+    Благодаря AsyncAttrs отложенные связи можно дождаться явно
     """
 
-    class DomainBase(DeclarativeBase):
-        metadata = MetaData(naming_convention=NAMING_CONVENTION)
-
-    return DomainBase
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
 class UUIDPrimaryKeyMixin:
-    """Суррогатный UUID-PK. Обычный миксин (не наследует Base) -> __abstract__ не нужен.
-
-    ID генерит БД (gen_random_uuid(), PG >= 13): единая точка истины для ORM,
-    raw SQL и миграций.
+    """
+    UUID4 MIXIN MODEL
+    Имеет в себе поле id - генерируемый на клиенте UUID4
     """
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(),
         primary_key=True,
         nullable=False,
-        server_default=text("gen_random_uuid()"),
+        default=uuid.uuid4,
     )
 
 
 class TimestampMixin:
-    """created_at/updated_at на стороне БД.
-
-    onupdate=func.now() покрывает только UPDATE через ORM; raw/bulk UPDATE
-    не обновит updated_at (долг: DB-триггер, если понадобится строгость).
+    """
+    created_at/updated_at на стороне БД.
     """
 
     created_at: Mapped[datetime] = mapped_column(

@@ -1,6 +1,6 @@
 class BaseDBError(Exception):
     """
-    Base class for all ChepaDB errors.
+    Base class for all DB errors.
     """
 
     pass

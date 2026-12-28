@@ -2,38 +2,36 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 
-def create_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
+def create_session_factory(
+    engine: AsyncEngine,
+    **kwargs: Any,
+) -> async_sessionmaker[AsyncSession]:
     """Фабрика сессий домена.
 
-    expire_on_commit=False обязателен в async: дефолтный expire заставил бы
-    каждый доступ к атрибутам после commit делать refresh-SELECT,
-    что вне greenlet падает с MissingGreenlet.
+    expire_on_commit=False всегда по умолчанию
+    обязателен в async: иначе доступ к атрибутам после
+    commit требует refresh-SELECT вне greenlet и падает с MissingGreenlet.
     """
     return async_sessionmaker(
         bind=engine,
         expire_on_commit=False,
+        **kwargs,
     )
 
 
 @asynccontextmanager
-async def session_scope(
+async def transaction(
     factory: async_sessionmaker[AsyncSession],
 ) -> AsyncIterator[AsyncSession]:
-    """Unit of work для воркеров, скриптов и фоновых задач.
+    """Unit of work: commit при успешном выходе, rollback при исключении.
 
-    Коммит — ответственность вызывающего кода (сервиса), в соответствии
-    с принятой политикой «коммит в unit of work». Здесь только rollback
-    по исключению и гарантированное закрытие сессии.
+    Использует async_sessionmaker.begin(): сессия открывается и закрывается
+    автоматически, транзакция коммитится только при нормальном завершении блока.
     """
-    session = factory()
-    try:
+    async with factory.begin() as session:
         yield session
-    except Exception:
-        await session.rollback()
-        raise
-    finally:
-        await session.close()
