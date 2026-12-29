@@ -1,7 +1,7 @@
 [project]
-name = "base-db-lib"
+name = "base-storage-lib"
 version = "0.1.0"
-description = "base async python sql db lib"
+description = "Async storage helpers: SQLAlchemy DB and Redis/Valkey cache"
 readme = "README.md"
 requires-python = ">=3.12"
 classifiers = [
@@ -9,20 +9,26 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Typing :: Typed",
 ]
-
 dependencies = [
-    "sqlalchemy[asyncio]>=2.0.35",
     "pydantic>=2.0",
 ]
+
 [project.optional-dependencies]
-postgres = ["asyncpg>=0.30"]
-sqlite = ["aiosqlite>=0.20"]
-mysql = ["asyncmy>=0.2.9"]
-all = [
+# Все SQL-драйверы
+db = [
+    "sqlalchemy[asyncio]>=2.0.35",
     "asyncpg>=0.30",
     "aiosqlite>=0.20",
     "asyncmy>=0.2.9",
 ]
+
+postgres = ["sqlalchemy[asyncio]>=2.0.35", "asyncpg>=0.30"]
+sqlite = ["sqlalchemy[asyncio]>=2.0.35", "aiosqlite>=0.20"]
+mysql = ["sqlalchemy[asyncio]>=2.0.35", "asyncmy>=0.2.9"]
+
+redis = ["redis>=5.0.1"]
+valkey = ["valkey>=6.0"]
+
 
 [dependency-groups]
 dev = [
@@ -37,7 +43,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/base_db_lib"]
+packages = ["src/base_storage_lib"]
 
 [tool.ruff]
 line-length = 100
