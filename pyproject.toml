@@ -27,7 +27,6 @@ sqlite = ["sqlalchemy[asyncio]>=2.0.35", "aiosqlite>=0.20"]
 mysql = ["sqlalchemy[asyncio]>=2.0.35", "asyncmy>=0.2.9"]
 
 redis = ["redis>=5.0.1"]
-valkey = ["valkey>=6.0"]
 
 
 [dependency-groups]

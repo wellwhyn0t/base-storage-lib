@@ -1,16 +1,19 @@
-# base-db-lib
+# base-storage-lib
 
-Небольшая async-обёртка над SQLAlchemy 2.x: `Base`, миксины, конфиг подключения,
-движок, фабрика сессий и Unit of Work. Требуется Python 3.12+.
+Небольшая async-библиотека: обёртка над SQLAlchemy 2.x (`Base`, миксины, конфиг подключения,
+движок, фабрика сессий и Unit of Work) и асинхронный клиент Redis/Valkey. Требуется Python 3.12+.
 
 ## Установка
 
-- `pip install "base-db-lib[postgres]"` — asyncpg
-- `pip install "base-db-lib[sqlite]"` — aiosqlite
-- `pip install "base-db-lib[mysql]"` — asyncmy
-- `pip install "base-db-lib[all]"` — все три драйвера
+- `pip install "base-storage-lib[postgres]"` — asyncpg
+- `pip install "base-storage-lib[sqlite]"` — aiosqlite
+- `pip install "base-storage-lib[mysql]"` — asyncmy
+- `pip install "base-storage-lib[db]"` — все три SQL-драйвера
+- `pip install "base-storage-lib[redis]"` — redis-py для Redis и Valkey
 
 DSN должен указывать на асинхронный драйвер.
+
+Базовые зависимости — только pydantic; SQLAlchemy ставится с DB-драйверами, redis-py — с `[redis]`.
 
 ## Классы и функции
 
@@ -46,3 +49,16 @@ DSN должен указывать на асинхронный драйвер.
   успешном выходе, rollback при исключении, сессия закрывается всегда.
   Коммит внутри блока вызывать не нужно.
 - **`BaseDBError`** — базовое исключение библиотеки.
+
+### Кэш
+
+- **`CacheConfig`** — pydantic-модель подключения к Redis/Valkey: `host` (`localhost`), `port` (`6379`), `db` (`0`), опциональные `username`/`password`, `ssl`, таймауты, `max_connections`, `health_check_interval`.
+- **`redis_client(config)`** — async-контекстный менеджер: отдаёт `redis.asyncio.Redis` и при выходе закрывает клиент. Работает с Redis и Valkey.
+
+```python
+from base_storage_lib.cache import CacheConfig
+from base_storage_lib.cache.redis import redis_client
+
+async with redis_client(CacheConfig()) as client:
+    await client.ping()
+```
